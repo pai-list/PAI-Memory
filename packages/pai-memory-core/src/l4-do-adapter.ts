@@ -214,7 +214,7 @@ class L4CodeGraphDO {
     const { results } = await this.db.prepare(`
       SELECT * FROM l4_symbols WHERE qualified_name = ? ORDER BY serial DESC
     `).bind(qualifiedName).all();
-    return results.map((row: any) => this.rowToEntry(row));
+    return results.map((row: Record<string, unknown>) => this.rowToEntry(row));
   }
 
   /** Callers + callees */
@@ -227,9 +227,12 @@ class L4CodeGraphDO {
       SELECT caller FROM l4_calls WHERE callee = ?
     `).bind(qualifiedName).all();
 
+    const callerRows = callersRes.results as Array<{ caller: string }>;
+    const calleeRows = calleesRes.results as Array<{ callee: string }>;
+
     return {
-      callers: (callersRes.results as any[]).map((r) => r.caller),
-      callees: (calleesRes.results as any[]).map((r) => r.callee),
+      callers: callerRows.map((r) => r.caller),
+      callees: calleeRows.map((r) => r.callee),
     };
   }
 
@@ -247,9 +250,11 @@ class L4CodeGraphDO {
     }
 
     const tree: Record<string, Record<string, string[]>> = {};
-    for (const r of rows.results as any[]) {
-      (tree[r.module] ??= {})[r.file] ??= [];
-      tree[r.module][r.file].push(r.qualified_name);
+    const treeRows = rows.results as Array<{ qualified_name: string; file: string; module: string }>;
+    for (const r of treeRows) {
+      const mod = (tree[r.module] ??= {});
+      const list = (mod[r.file] ??= []);
+      list.push(r.qualified_name);
     }
     return tree;
   }

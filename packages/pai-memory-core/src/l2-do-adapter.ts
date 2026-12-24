@@ -263,14 +263,15 @@ class L2EpisodicDO {
       LIMIT ?
     `).bind(limit * 5).all(); // Fetch more for scoring
 
-    const entries = results.map((row: any) => this.rowToEntry(row));
+    const entries: MemoryEntry[] = results.map((row: Record<string, unknown>) => this.rowToEntry(row));
     const { familyScore } = await import('./l2-episodic-chain.js');
 
     return entries
-      .map((e: any) => {
+      .map((e: MemoryEntry) => {
+        const meta = e.metadata as { type?: string; confidence?: number } | undefined;
         const score = familyScore(e.createdAt, {
-          contentType: contentType ?? (e.metadata as any)?.type,
-          importance: (e.metadata as any)?.confidence ?? 0,
+          contentType: contentType ?? meta?.type,
+          importance: meta?.confidence ?? 0,
           accesses: e.accessCount ?? 0,
           lastAccessMs: e.lastAccessedAt,
           now,

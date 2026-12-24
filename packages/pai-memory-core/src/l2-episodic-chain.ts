@@ -217,15 +217,17 @@ export class L2EpisodicChain {
 
   isPinned(id: string): boolean {
     const e = this.entries.find((x) => x.id === id);
-    return !!e && (e.metadata as any)?.custom?.pinned === true;
+    const meta = e?.metadata as { custom?: { pinned?: boolean } } | undefined;
+    return meta?.custom?.pinned === true;
   }
 
   choose(contentType: string, now: number): { id: string; txnMs: number; score: number }[] {
     return this.entries
       .map((e) => {
+        const meta = e.metadata as { type?: string; confidence?: number } | undefined;
         const score = familyScore(e.createdAt, {
-          contentType: contentType ?? (e.metadata as any)?.type,
-          importance: (e.metadata as any)?.confidence ?? 0,
+          contentType: contentType ?? meta?.type,
+          importance: meta?.confidence ?? 0,
           accesses: e.accessCount ?? 0,
           lastAccessMs: e.lastAccessedAt,
           now,
