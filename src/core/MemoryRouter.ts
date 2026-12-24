@@ -124,7 +124,15 @@ export class MemoryRouter extends DurableObject<Env> {
     const removed = fromEntries.splice(entryIndex, 1);
     if (removed.length === 0) throw new Error('Entry not found after splice');
     const entry = removed[0]!;
-    entry.layer = toLayer as any;
+    const validLayers: readonly MemoryEntry['layer'][] = ['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7'];
+    if (!validLayers.includes(toLayer as MemoryEntry['layer'])) {
+      throw new Error(`Invalid target memory layer: ${toLayer}`);
+    }
+    const targetLayer = validLayers.find((layer) => layer === toLayer);
+    if (!targetLayer) {
+      throw new Error(`Invalid target memory layer: ${toLayer}`);
+    }
+    entry.layer = targetLayer;
     
     const toEntries = this.layers.get(toLayer) || [];
     toEntries.push(entry);
